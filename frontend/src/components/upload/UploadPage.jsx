@@ -1,43 +1,161 @@
 import React, { useState, useRef } from 'react';
+import { JOB_ROLES } from '../../data/candidates';
+import { uploadCVFiles, runScreening } from '../../services/candidateService';
+import recruitlyLoadingLogo from '../../assets/recruitly-loading-logo.png';
 import './UploadPage.css';
 
-const DUMMY_FILES = [
-  'Budi_Santoso_CV.pdf',
-  'Anisa_Rahmawati_CV.pdf',
-  'Deni_Kurniawan_CV.pdf',
-  'Fitri_Handayani_CV.pdf',
-];
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-export default function UploadPage({ jobDescription, onJDChange, onGoRanking }) {
+export default function UploadPage({ jobDescription, selectedRole, onRoleChange, onJDChange, onGoRanking, onCandidatesUpdate }) {
   const [files, setFiles] = useState([]);
-  const [dummyIdx, setDummyIdx] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [processMessage, setProcessMessage] = useState('');
+  const [processError, setProcessError] = useState('');
+  const [screeningProgress, setScreeningProgress] = useState(0);
   const inputRef = useRef();
 
-  const handleSimulateUpload = () => {
-    if (dummyIdx >= DUMMY_FILES.length) return;
-    setFiles(prev => [...prev, { name: DUMMY_FILES[dummyIdx], status: 'done' }]);
-    setDummyIdx(i => i + 1);
+  const isDuplicate = (file, currentFiles) => (
+    currentFiles.some(item => (
+      item.name === file.name && item.size === file.size && item.lastModified === file.lastModified
+    ))
+  );
+
+  const addFiles = (selectedFiles) => {
+    const pdfFiles = Array.from(selectedFiles || []);
+    const validFiles = [];
+    const rejected = [];
+
+    pdfFiles.forEach(file => {
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+      if (!isPdf) {
+        rejected.push(`${file.name}: bukan file PDF`);
+        return;
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        rejected.push(`${file.name}: ukuran lebih dari 5 MB`);
+        return;
+      }
+
+      validFiles.push(file);
+    });
+
+    if (rejected.length > 0) {
+      alert(`Beberapa file tidak bisa diunggah:\n${rejected.join('\n')}`);
+    }
+
+    if (validFiles.length === 0) return;
+
+    setFiles(prev => {
+      const nextFiles = [...prev];
+
+      validFiles.forEach(file => {
+        if (!isDuplicate(file, nextFiles)) {
+          nextFiles.push({
+            id: `${file.name}-${file.size}-${file.lastModified}`,
+            name: file.name,
+            size: file.size,
+            lastModified: file.lastModified,
+            file,
+            status: 'ready',
+          });
+        }
+      });
+
+      return nextFiles;
+    });
+  };
+
+  const handleFileInput = (e) => {
+    addFiles(e.target.files);
+    e.target.value = '';
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    // TODO: proses file nyata dengan extractCVText dari services/nlp.js
-    const dropped = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
-    if (dropped.length > 0) {
-      setFiles(prev => [...prev, ...dropped.map(f => ({ name: f.name, status: 'done' }))]);
-    }
+    addFiles(e.dataTransfer.files);
   };
 
-  const removeFile = (idx) => setFiles(prev => prev.filter((_, i) => i !== idx));
+  const removeFile = (id) => setFiles(prev => prev.filter(file => file.id !== id));
+
+  const wait = (ms) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  const updateScreeningStep = async (message, progress, duration = 700) => {
+    setProcessMessage(message);
+    setScreeningProgress(progress);
+    await wait(duration);
+  };
+
+  async function handleRunScreening() {
+    if (files.length === 0 || processing) return;
+
+    setProcessing(true);
+    setProcessError('');
+    setScreeningProgress(4);
+
+    try {
+      await updateScreeningStep('Menyiapkan pipeline AI screening...', 12, 650);
+      await updateScreeningStep('Mengunggah CV kandidat ke backend...', 26, 500);
+      await uploadCVFiles({ files, role: selectedRole, jobDescription });
+
+      await updateScreeningStep('Membaca struktur CV dan metadata file...', 42, 800);
+      await updateScreeningStep('Mengekstrak skill, pengalaman, dan pendidikan...', 58, 900);
+      await updateScreeningStep(`Mencocokkan CV dengan role ${selectedRole}...`, 74, 800);
+      await updateScreeningStep('Menjalankan NLP matching dan menghitung skor...', 86, 650);
+
+      const rankedCandidates = await runScreening({ role: selectedRole, jobDescription });
+
+      await updateScreeningStep('Menyusun ranking kandidat terbaik...', 96, 700);
+
+      if (rankedCandidates?.length && onCandidatesUpdate) {
+        onCandidatesUpdate(prevCandidates => {
+          const previous = Array.isArray(prevCandidates) ? prevCandidates : [];
+          const currentBatchCount = new Set(previous.map(item => item.batchId || item.batchLabel).filter(Boolean)).size;
+          const fallbackBatchId = `batch-${Date.now()}`;
+          const firstBatchId = rankedCandidates[0]?.batchId;
+          const batchId = firstBatchId && firstBatchId !== 'batch-terbaru' ? firstBatchId : fallbackBatchId;
+          const firstBatchLabel = rankedCandidates[0]?.batchLabel;
+          const batchLabel = firstBatchLabel && firstBatchLabel !== 'Batch terbaru'
+            ? firstBatchLabel
+            : `Batch ${currentBatchCount + 1} - Upload ${files.length} CV`;
+          const uploadedAt = new Date().toLocaleString('id-ID');
+          const currentBatch = rankedCandidates.map((candidate, index) => ({
+            ...candidate,
+            id: `${batchId}-${candidate.id || candidate.email || candidate.name || index}`,
+            batchId,
+            batchLabel,
+            uploadedAt: candidate.uploadedAt || uploadedAt,
+          }));
+          return [...previous, ...currentBatch].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+        });
+      }
+
+      setFiles(prev => prev.map(file => ({ ...file, status: 'done' })));
+      await updateScreeningStep('Screening selesai. Membuka halaman ranking...', 100, 550);
+      onGoRanking();
+    } catch (err) {
+      setProcessError(err.message || 'Gagal memproses CV. Pastikan backend sudah berjalan.');
+      setProcessMessage('');
+      setScreeningProgress(0);
+    } finally {
+      setProcessing(false);
+    }
+  }
 
   return (
     <div className="upload-page">
       <div className="up-card">
-        <div className="up-card-hdr">
+        <div className="up-card-hdr jd-upload-hdr">
           <span className="card-title">Job Description</span>
-          <span className="badge badge-amber">Wajib diisi</span>
+          <div className="upload-role-inline">
+            <span>Role</span>
+            <select className="upload-role-select" value={selectedRole} onChange={e => onRoleChange(e.target.value)}>
+              {JOB_ROLES.map(role => <option key={role} value={role}>{role}</option>)}
+            </select>
+          </div>
         </div>
         <div className="up-card-body">
           <textarea
@@ -53,34 +171,42 @@ export default function UploadPage({ jobDescription, onJDChange, onGoRanking }) 
       <div className="up-card">
         <div className="up-card-hdr">
           <span className="card-title">Unggah CV Kandidat</span>
-          <span className="upload-hint">Satu per satu · Format PDF</span>
+          <span className="upload-hint">Bisa pilih beberapa file · Format PDF</span>
         </div>
         <div className="up-card-body">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            style={{ display: 'none' }}
+            onChange={handleFileInput}
+          />
+
           <div
             className={`drop-zone${dragging ? ' dragging' : ''}`}
-            onClick={handleSimulateUpload}
+            onClick={() => inputRef.current?.click()}
             onDragOver={e => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
           >
             <div className="drop-icon">📄</div>
-            <div className="drop-title">Klik untuk simulasi unggah PDF</div>
+            <div className="drop-title">Klik untuk pilih CV dari komputer</div>
             <div className="drop-sub">atau drag & drop file PDF · maks. 5 MB</div>
             <div className="drop-note">
-              💡 Mode dummy: klik untuk mensimulasikan upload.<br/>
-              Integrasi PDF nyata tersedia di <code>src/services/nlp.js</code>
+              File yang dipilih akan masuk ke daftar unggahan terlebih dahulu.<br />
+              CV tidak langsung muncul otomatis sebelum kamu memilih file.
             </div>
           </div>
-          <input ref={inputRef} type="file" accept=".pdf" style={{ display: 'none' }} />
 
           {files.length > 0 && (
             <div className="file-list">
-              {files.map((f, i) => (
-                <div key={i} className="file-item">
+              {files.map(file => (
+                <div key={file.id} className="file-item">
                   <span className="file-icon">📄</span>
-                  <span className="file-name">{f.name}</span>
-                  <span className="file-status">✓ Terunggah</span>
-                  <button className="file-remove" onClick={() => removeFile(i)}>×</button>
+                  <span className="file-name">{file.name}</span>
+                  <span className="file-status">{file.status === 'done' ? 'Selesai' : 'Siap diproses'}</span>
+                  <button className="file-remove" onClick={() => removeFile(file.id)}>×</button>
                 </div>
               ))}
             </div>
@@ -88,47 +214,48 @@ export default function UploadPage({ jobDescription, onJDChange, onGoRanking }) 
 
           {files.length > 0 && (
             <div className="up-actions">
-              <button className="btn-run" onClick={onGoRanking}>
-                ⚡ Jalankan Screening AI
+              <button className="btn-run" onClick={handleRunScreening} disabled={processing}>
+                {processing ? '⏳ Memproses CV...' : '⚡ Jalankan Screening AI'}
               </button>
               <span className="up-actions-note">
-                {files.length} CV · Mode dummy: skor dari data statis
+                {processMessage || `${files.length} CV siap diproses`}
               </span>
             </div>
           )}
+
+          {processError && <div className="upload-error">{processError}</div>}
         </div>
       </div>
 
-      {/* Panduan integrasi */}
-      <div className="up-card up-card-guide">
-        <div className="up-card-hdr">
-          <span className="card-title">📂 Integrasi NLP (TODO)</span>
-          <span className="badge badge-amber">Siap dikembangkan</span>
+      {processing && (
+        <div className="screening-overlay" role="status" aria-live="polite">
+          <div className="screening-modal">
+            <div className="screening-orbit">
+              <span className="orbit-dot dot-one" />
+              <span className="orbit-dot dot-two" />
+              <span className="orbit-dot dot-three" />
+              <div className="screening-core">AI</div>
+            </div>
+
+            <img src={recruitlyLoadingLogo} alt="Recruitly" className="upload-screening-logo" />
+            <div className="screening-kicker">Recruitly NLP Engine</div>
+            <h2>Screening CV Kandidat</h2>
+            <p>{processMessage || 'Memproses CV kandidat...'}</p>
+
+            <div className="screening-progress">
+              <div className="screening-progress-fill" style={{ width: `${screeningProgress}%` }} />
+            </div>
+            <div className="screening-percent">{screeningProgress}%</div>
+
+            <div className="screening-steps">
+              <span className={screeningProgress >= 26 ? 'active' : ''}>Upload</span>
+              <span className={screeningProgress >= 58 ? 'active' : ''}>Extract</span>
+              <span className={screeningProgress >= 86 ? 'active' : ''}>Analyze</span>
+              <span className={screeningProgress >= 100 ? 'active' : ''}>Rank</span>
+            </div>
+          </div>
         </div>
-        <div className="up-card-body guide-body">
-          <div className="guide-step">
-            <span className="guide-num">1</span>
-            <div>
-              <div className="guide-label">Ekstraksi teks PDF</div>
-              <div className="guide-desc">Implementasikan <code>extractCVText(file)</code> di <code>src/services/nlp.js</code> menggunakan <code>pdfjs-dist</code> atau <code>pdf-parse</code></div>
-            </div>
-          </div>
-          <div className="guide-step">
-            <span className="guide-num">2</span>
-            <div>
-              <div className="guide-label">Ekstraksi informasi kandidat</div>
-              <div className="guide-desc">Kirim teks ke Anthropic API via <code>extractCandidateInfo()</code> untuk mendapatkan nama, email, skill, pendidikan, pengalaman secara otomatis</div>
-            </div>
-          </div>
-          <div className="guide-step">
-            <span className="guide-num">3</span>
-            <div>
-              <div className="guide-label">Scoring & ranking</div>
-              <div className="guide-desc">Gunakan <code>scoreCandidate(candidateInfo, jobDescription)</code> untuk mendapatkan skor kesesuaian dengan JD, lalu tampilkan di tabel peringkat</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -3,9 +3,9 @@ import { getScoreColor, getStatusClass } from '../../utils/helpers';
 import CandidateDetail from './CandidateDetail';
 import './RankingTable.css';
 
-export default function RankingTable({ candidates }) {
+export default function RankingTable({ candidates, onViewDetail }) {
   const [search, setSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [filterBatch, setFilterBatch] = useState('');
   const [sortBy, setSortBy] = useState('score');
   const [expandedId, setExpandedId] = useState(null);
 
@@ -13,14 +13,16 @@ export default function RankingTable({ candidates }) {
     .filter(c => {
       const q = search.toLowerCase();
       const matchQ = !q || c.name.toLowerCase().includes(q) || c.skills.some(s => s.toLowerCase().includes(q));
-      const matchS = !filterStatus || c.status === filterStatus;
-      return matchQ && matchS;
+      const matchBatch = !filterBatch || (c.batchId || c.batchLabel || 'batch-terbaru') === filterBatch;
+      return matchQ && matchBatch;
     })
     .sort((a, b) => {
       if (sortBy === 'name') return a.name.localeCompare(b.name);
       if (sortBy === 'exp') return b.experience.years - a.experience.years;
       return b.score - a.score;
     });
+
+  const batchOptions = Array.from(new Map(candidates.map(c => [c.batchId || c.batchLabel || 'batch-terbaru', c.batchLabel || 'Batch terbaru'])).entries());
 
   const toggle = (id) => setExpandedId(prev => prev === id ? null : id);
 
@@ -29,7 +31,7 @@ export default function RankingTable({ candidates }) {
       <div className="ranking-card">
         <div className="ranking-hdr">
           <span className="card-title">
-            Peringkat Kandidat
+            History Kandidat
             <span className="count-badge">{filtered.length}</span>
           </span>
           <div className="filter-row">
@@ -39,11 +41,11 @@ export default function RankingTable({ candidates }) {
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
-            <select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-              <option value="">Semua status</option>
-              <option value="Sangat Cocok">Sangat Cocok</option>
-              <option value="Cocok">Cocok</option>
-              <option value="Perlu Review">Perlu Review</option>
+            <select className="filter-select" value={filterBatch} onChange={e => setFilterBatch(e.target.value)}>
+              <option value="">Semua batch upload CV</option>
+              {batchOptions.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
             <select className="filter-select" value={sortBy} onChange={e => setSortBy(e.target.value)}>
               <option value="score">Skor tertinggi</option>
@@ -65,6 +67,7 @@ export default function RankingTable({ candidates }) {
               <th style={{width:56}}>Edu.</th>
               <th>Skill</th>
               <th style={{width:170}}>Email</th>
+              <th style={{width:80}}>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -106,11 +109,12 @@ export default function RankingTable({ candidates }) {
                     </div>
                   </td>
                   <td className="email-cell">{c.email}</td>
+                  <td><button className="detail-btn" onClick={() => onViewDetail(c)}>Detail</button></td>
                 </tr>
 
                 {expandedId === c.id && (
                   <tr className="detail-row">
-                    <td colSpan={9} className="detail-cell">
+                    <td colSpan={10} className="detail-cell">
                       <CandidateDetail candidate={c} />
                     </td>
                   </tr>
@@ -119,7 +123,7 @@ export default function RankingTable({ candidates }) {
             ))}
 
             {filtered.length === 0 && (
-              <tr><td colSpan={9} className="empty-state">Tidak ada kandidat yang cocok dengan filter.</td></tr>
+              <tr><td colSpan={10} className="empty-state">Tidak ada kandidat yang cocok dengan filter.</td></tr>
             )}
           </tbody>
         </table>

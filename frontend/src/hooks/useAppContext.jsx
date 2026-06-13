@@ -1,10 +1,10 @@
 import { createContext, useContext, useState } from 'react'
-import { CANDIDATES, JOB_DESCRIPTION } from '../data/candidates'
+import { JOB_DESCRIPTION } from '../data/candidates'
 
 const AppContext = createContext(null)
 
 export function AppProvider({ children }) {
-  const [candidates, setCandidates] = useState(CANDIDATES)
+  const [candidates, setCandidates] = useState([])
   const [jobDescription, setJobDescription] = useState(JOB_DESCRIPTION)
   const [activeJob] = useState('Frontend Engineer')
 

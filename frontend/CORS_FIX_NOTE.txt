@@ -1,0 +1,6 @@
+CORS fix untuk local development:
+- Frontend memakai react-scripts proxy di package.json:
+  "proxy": "https://backend-recruitly-production.up.railway.app"
+- .env sengaja REACT_APP_API_URL kosong supaya request menjadi /auth/login, lalu diproxy oleh localhost:3000 ke Railway.
+- Setelah extract/install, restart npm start.
+- Untuk production build/deploy, sebaiknya backend FastAPI tetap ditambah CORS middleware.

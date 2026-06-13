@@ -1,0 +1,9 @@
+Update koneksi FastAPI:
+
+1. Auth/login/register tetap memakai /auth/login dan /auth/register.
+2. Data user login sekarang membaca /auth/me dengan query token karena backend saat ini menerima token sebagai query param.
+3. Upload CV sekarang memprioritaskan endpoint /screen/ agar tersimpan sebagai screening session user, lalu fallback ke /upload/ jika endpoint utama tidak tersedia.
+4. History kandidat sekarang mengambil daftar batch dari /screen/history, kemudian mengambil hasil ranking tiap batch dari /screen/{screening_id}/result. Upload lama tetap muncul, upload baru menambah batch baru, dan semua kandidat tetap diurutkan berdasarkan skor.
+5. Endpoint yang belum ada di backend tetap dibuat sebagai fitur lokal/frontend saja: update profil, upload foto profil, dan ubah password.
+
+Catatan: jalankan npm install setelah extract zip.

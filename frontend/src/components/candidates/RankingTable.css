@@ -39,3 +39,13 @@
 .detail-row td { padding: 0; border-bottom: 1px solid var(--border); }
 .detail-cell { background: var(--bg-secondary) !important; }
 .empty-state { text-align: center; padding: 32px; color: var(--text-tertiary); }
+.detail-btn {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+.detail-btn:hover { background: var(--accent-dim); }

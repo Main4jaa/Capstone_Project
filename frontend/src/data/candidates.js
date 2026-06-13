@@ -1,22 +1,78 @@
-// ─── Dummy Candidate Data ──────────────────────────────────────────────────
-// Saat NLP / AI sudah diintegrasikan, data ini digantikan oleh hasil ekstraksi
-// otomatis dari service/nlp.js
-
-export const JOB_DESCRIPTION = `Kami mencari Frontend Engineer berpengalaman min. 3 tahun untuk bergabung dengan tim produk.
+export const JOB_DESCRIPTIONS = {
+  "Frontend Developer": `Kami mencari Frontend Developer yang berpengalaman membangun aplikasi web modern.
 
 Kandidat wajib menguasai:
-- React.js & TypeScript
-- CSS modern (Tailwind / CSS Modules)
-- REST API & state management (Redux / Zustand)
-- Git & metodologi Agile/Scrum
+- React.js / JavaScript / TypeScript
+- HTML, CSS, Tailwind atau CSS Modules
+- Integrasi REST API
+- Git dan kolaborasi tim
 
-Nilai plus:
-- Next.js / SSR
-- Testing (Jest, Cypress)
-- Pengalaman dengan design system
-- Familiar dengan CI/CD pipeline
+Tanggung jawab:
+- Mengembangkan fitur front-end
+- Membuat UI responsif dan user friendly
+- Berkolaborasi dengan backend dan UI/UX
+- Menjaga kualitas kode dan performa aplikasi`,
 
-Pendidikan minimal S1 Teknik Informatika atau bidang terkait.`;
+  "Backend Developer": `Kami mencari Backend Developer yang mampu membangun API yang aman, cepat, dan mudah dikembangkan.
+
+Kandidat wajib menguasai:
+- Node.js / Express atau framework backend sejenis
+- Database SQL atau NoSQL
+- REST API dan autentikasi JWT
+- Git dan dokumentasi API
+
+Tanggung jawab:
+- Membuat endpoint API
+- Mendesain struktur database
+- Mengelola autentikasi dan otorisasi
+- Optimasi performa server`,
+
+  "Fullstack Developer": `Kami mencari Fullstack Developer yang mampu mengerjakan sisi frontend dan backend.
+
+Kandidat wajib menguasai:
+- React.js untuk frontend
+- Node.js / Express untuk backend
+- Database SQL atau NoSQL
+- REST API, Git, dan deployment dasar
+
+Tanggung jawab:
+- Mengembangkan fitur end-to-end
+- Integrasi frontend dengan backend
+- Membuat struktur database
+- Menjaga kualitas aplikasi secara menyeluruh`,
+
+  "UI/UX Designer": `Kami mencari UI/UX Designer yang mampu membuat desain produk digital yang mudah digunakan.
+
+Kandidat wajib menguasai:
+- Figma atau tools desain sejenis
+- User flow, wireframe, dan prototype
+- Design system dasar
+- Riset pengguna dasar
+
+Tanggung jawab:
+- Membuat wireframe dan high fidelity design
+- Menyusun user flow
+- Berkolaborasi dengan developer
+- Melakukan evaluasi usability`,
+
+  "Data Analyst": `Kami mencari Data Analyst yang mampu mengolah data menjadi insight bisnis.
+
+Kandidat wajib menguasai:
+- Excel / Google Sheets tingkat lanjut
+- SQL dasar hingga menengah
+- Dashboard BI seperti Tableau / Power BI
+- Analisis dan visualisasi data
+
+Tanggung jawab:
+- Membersihkan dan mengolah data
+- Membuat laporan dan dashboard
+- Menemukan insight dari data
+- Mendukung keputusan berbasis data`
+};
+
+export const JOB_ROLES = Object.keys(JOB_DESCRIPTIONS);
+
+export const JOB_DESCRIPTION = JOB_DESCRIPTIONS["Frontend Developer"];
 
 export const CANDIDATES = [
   {

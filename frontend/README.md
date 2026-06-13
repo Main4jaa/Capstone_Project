@@ -1,4 +1,4 @@
-# HireIQ — Sistem Screening Kandidat
+# Recruitly — Sistem Screening Kandidat
 
 Aplikasi HR untuk upload CV, ekstraksi otomatis, dan ranking kandidat vs Job Description.
 
