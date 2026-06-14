@@ -755,10 +755,6 @@
 }
 
 .preview-card,
-.landing-about,
-.landing-features,
-.landing-team,
-.landing-contact,
 .landing-feature,
 .team-card,
 .contact-card,
@@ -847,4 +843,23 @@
   .team-photo {
     max-height: 300px;
   }
+}
+
+
+/* Final landing cleanup: sections stay full background, no nested dark block */
+.landing-about,
+.landing-features,
+.landing-team,
+.landing-contact {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.about-card {
+  max-width: 940px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }

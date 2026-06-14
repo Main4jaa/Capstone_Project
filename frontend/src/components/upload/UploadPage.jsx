@@ -14,6 +14,16 @@ export default function UploadPage({ jobDescription, selectedRole, onRoleChange,
   const [processError, setProcessError] = useState('');
   const [screeningProgress, setScreeningProgress] = useState(0);
   const inputRef = useRef();
+  const [weights, setWeights] = useState({
+    skill: 40,
+    education: 30,
+    experience: 30,
+  });
+
+  const updateWeight = (key, value) => {
+    const numericValue = Math.max(0, Math.min(100, Number(value) || 0));
+    setWeights(prev => ({ ...prev, [key]: numericValue }));
+  };
 
   const isDuplicate = (file, currentFiles) => (
     currentFiles.some(item => (
@@ -99,14 +109,14 @@ export default function UploadPage({ jobDescription, selectedRole, onRoleChange,
     try {
       await updateScreeningStep('Menyiapkan pipeline AI screening...', 12, 650);
       await updateScreeningStep('Mengunggah CV kandidat ke backend...', 26, 500);
-      await uploadCVFiles({ files, role: selectedRole, jobDescription });
+      await uploadCVFiles({ files, role: selectedRole, jobDescription, weights });
 
       await updateScreeningStep('Membaca struktur CV dan metadata file...', 42, 800);
-      await updateScreeningStep('Mengekstrak skill, pengalaman, dan pendidikan...', 58, 900);
+      await updateScreeningStep('Mengekstrak skill, pengalaman, pendidikan, dan bobot penilaian...', 58, 900);
       await updateScreeningStep(`Mencocokkan CV dengan role ${selectedRole}...`, 74, 800);
-      await updateScreeningStep('Menjalankan NLP matching dan menghitung skor...', 86, 650);
+      await updateScreeningStep('Menjalankan NLP matching dan menghitung skor berbobot...', 86, 650);
 
-      const rankedCandidates = await runScreening({ role: selectedRole, jobDescription });
+      const rankedCandidates = await runScreening({ role: selectedRole, jobDescription, weights });
 
       await updateScreeningStep('Menyusun ranking kandidat terbaik...', 96, 700);
 
@@ -165,6 +175,82 @@ export default function UploadPage({ jobDescription, selectedRole, onRoleChange,
             placeholder="Tempelkan job description di sini..."
             rows={7}
           />
+        </div>
+      </div>
+
+      <div className="up-card">
+        <div className="up-card-hdr">
+          <span className="card-title">Penilaian Bobot</span>
+        </div>
+        <div className="up-card-body">
+          <div className="weight-helper">
+            Atur bobot kemiripan CV terhadap job description. Setiap bobot bisa diatur bebas dari 0-100% tanpa harus berjumlah 100%.
+          </div>
+
+          <div className="weight-grid">
+            <label className="weight-item">
+              <div className="weight-top">
+                <span>Skill</span>
+                <strong>{weights.skill}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={weights.skill}
+                onChange={e => updateWeight('skill', e.target.value)}
+              />
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={weights.skill}
+                onChange={e => updateWeight('skill', e.target.value)}
+              />
+            </label>
+
+            <label className="weight-item">
+              <div className="weight-top">
+                <span>Pendidikan</span>
+                <strong>{weights.education}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={weights.education}
+                onChange={e => updateWeight('education', e.target.value)}
+              />
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={weights.education}
+                onChange={e => updateWeight('education', e.target.value)}
+              />
+            </label>
+
+            <label className="weight-item">
+              <div className="weight-top">
+                <span>Pengalaman</span>
+                <strong>{weights.experience}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={weights.experience}
+                onChange={e => updateWeight('experience', e.target.value)}
+              />
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={weights.experience}
+                onChange={e => updateWeight('experience', e.target.value)}
+              />
+            </label>
+          </div>
         </div>
       </div>
 

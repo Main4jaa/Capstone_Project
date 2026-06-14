@@ -189,7 +189,7 @@ export async function getJobDescriptions() {
   }
 }
 
-export async function uploadCVFiles({ files, role, jobDescription }) {
+export async function uploadCVFiles({ files, role, jobDescription, weights }) {
   if (isMockApi()) {
     await sleep(900);
     throw new Error('URL API belum diisi. Isi VITE_API_URL atau REACT_APP_API_URL terlebih dahulu. Hubungkan frontend ke FastAPI terlebih dahulu.');
@@ -202,6 +202,12 @@ export async function uploadCVFiles({ files, role, jobDescription }) {
   });
   formData.append('role', role);
   formData.append('job_description', jobDescription);
+  if (weights) {
+    formData.append('weights', JSON.stringify(weights));
+    formData.append('skill_weight', String(weights.skill ?? 0));
+    formData.append('education_weight', String(weights.education ?? 0));
+    formData.append('experience_weight', String(weights.experience ?? 0));
+  }
 
   const payload = await requestFirstAvailable(['/screen/', '/upload/', '/api/cv/upload'], {
     method: 'POST',
@@ -241,7 +247,7 @@ async function waitForScreening(screeningId) {
   return fetchScreeningResult(screeningId);
 }
 
-export async function runScreening({ role, jobDescription, screeningId } = {}) {
+export async function runScreening({ role, jobDescription, screeningId, weights } = {}) {
   if (isMockApi()) {
     throw new Error('URL API belum diisi. Isi VITE_API_URL atau REACT_APP_API_URL terlebih dahulu. Hubungkan frontend ke FastAPI terlebih dahulu.');
   }
@@ -254,7 +260,7 @@ export async function runScreening({ role, jobDescription, screeningId } = {}) {
   } else {
     payload = await requestFirstAvailable(['/screen/', '/api/screening/run'], {
       method: 'POST',
-      body: JSON.stringify({ role, job_description: jobDescription }),
+      body: JSON.stringify({ role, job_description: jobDescription, weights }),
     });
     latestScreeningId = extractScreeningId(payload) || latestScreeningId;
   }
