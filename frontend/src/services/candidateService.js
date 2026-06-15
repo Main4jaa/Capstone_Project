@@ -178,12 +178,41 @@ export async function getCandidates() {
   }
 }
 
+function normalizeJobRoles(payload) {
+  const rawRoles = Array.isArray(payload)
+    ? payload
+    : (payload?.data || payload?.job_roles || payload?.roles || payload?.items || []);
+
+  if (!Array.isArray(rawRoles) || rawRoles.length === 0) return JOB_DESCRIPTIONS;
+
+  return rawRoles.reduce((acc, role) => {
+    const name = role?.name || role?.role_name || role?.title;
+    if (!name) return acc;
+
+    const skills = Array.isArray(role?.default_skills)
+      ? role.default_skills
+      : String(role?.default_skills || role?.skills || '')
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean);
+
+    const suggestedJd = role?.suggested_jd || role?.job_description || role?.description || '';
+    const skillText = skills.length
+      ? `\n\nSkill utama yang diharapkan:\n- ${skills.join('\n- ')}`
+      : '';
+
+    acc[name] = `${suggestedJd}${skillText}`.trim() || JOB_DESCRIPTIONS[name] || '';
+    return acc;
+  }, {});
+}
+
 export async function getJobDescriptions() {
   if (isMockApi()) return JOB_DESCRIPTIONS;
 
   try {
-    const payload = await apiRequest('/api/job-descriptions');
-    return payload?.data || payload?.job_descriptions || payload || JOB_DESCRIPTIONS;
+    const payload = await apiRequest('/job-roles/');
+    const normalizedRoles = normalizeJobRoles(payload);
+    return Object.keys(normalizedRoles).length ? normalizedRoles : JOB_DESCRIPTIONS;
   } catch {
     return JOB_DESCRIPTIONS;
   }

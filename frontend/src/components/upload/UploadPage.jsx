@@ -6,7 +6,7 @@ import './UploadPage.css';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-export default function UploadPage({ jobDescription, selectedRole, onRoleChange, onJDChange, onGoRanking, onCandidatesUpdate }) {
+export default function UploadPage({ jobDescription, selectedRole, jobDescriptions = {}, onRoleChange, onJDChange, onGoRanking, onCandidatesUpdate }) {
   const [files, setFiles] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -19,6 +19,7 @@ export default function UploadPage({ jobDescription, selectedRole, onRoleChange,
     education: 30,
     experience: 30,
   });
+  const roleOptions = Object.keys(jobDescriptions || {}).length ? Object.keys(jobDescriptions) : JOB_ROLES;
 
   const updateWeight = (key, value) => {
     const numericValue = Math.max(0, Math.min(100, Number(value) || 0));
@@ -163,7 +164,7 @@ export default function UploadPage({ jobDescription, selectedRole, onRoleChange,
           <div className="upload-role-inline">
             <span>Role</span>
             <select className="upload-role-select" value={selectedRole} onChange={e => onRoleChange(e.target.value)}>
-              {JOB_ROLES.map(role => <option key={role} value={role}>{role}</option>)}
+              {roleOptions.map(role => <option key={role} value={role}>{role}</option>)}
             </select>
           </div>
         </div>

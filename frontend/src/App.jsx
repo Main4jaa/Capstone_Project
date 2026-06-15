@@ -88,7 +88,13 @@ export default function App() {
         if (!mounted) return;
         const savedHistory = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
         setCandidates(mergeCandidateHistory(savedHistory, candidateData || []));
-        setJobDescriptions(jdData || JOB_DESCRIPTIONS);
+        const nextJobDescriptions = jdData || JOB_DESCRIPTIONS;
+        setJobDescriptions(nextJobDescriptions);
+        const roleNames = Object.keys(nextJobDescriptions);
+        if (roleNames.length && !nextJobDescriptions[selectedRole]) {
+          setSelectedRole(roleNames[0]);
+          setJd(nextJobDescriptions[roleNames[0]] || '');
+        }
         setDataError('');
       })
       .catch(err => {
@@ -234,6 +240,7 @@ export default function App() {
               selectedRole={selectedRole}
               onRoleChange={handleRoleChange}
               onJDChange={setJd}
+              jobDescriptions={jobDescriptions}
               onGoRanking={() => setPage('ranking')}
               onCandidatesUpdate={handleCandidatesUpdate}
             />
