@@ -1,6 +1,0 @@
-Ini versi minimal patch: kode/desain Recruitly tidak diganti keseluruhan.
-Yang diubah hanya:
-1. package.json ditambah proxy Railway.
-2. .env dibuat untuk memakai proxy local.
-3. apiClient tidak error saat API_URL kosong.
-4. authService login pakai JSON sesuai Swagger.

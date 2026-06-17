@@ -1,7 +1,0 @@
-Fix login sesuai Swagger:
-- /auth/login menerima application/json dengan body:
-  { "email": "...", "password": "..." }
-- Versi ini menghapus percobaan form-urlencoded yang menyebabkan 422.
-- Request tetap lewat proxy React local untuk menghindari CORS.
-- .env sengaja REACT_APP_API_URL kosong.
-- Setelah extract, restart npm start.
